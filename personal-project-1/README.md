@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Form Studio — Google Forms practice clone
 
-## Getting Started
+This folder is a complete application overlay for an existing Next.js App Router project.
+It keeps UI, API routes, validation, services, repositories, and database models separate.
 
-First, run the development server:
+## Included functionality
+
+- Username-based form ownership without login.
+- Manual form builder with short text, paragraph, multiple choice, checkbox, and dropdown questions.
+- Draft and published forms.
+- Public links at `/form/[id]`.
+- Email collection settings.
+- Allow repeated submissions or limit responses to one per email.
+- Existing forms dashboard with response counts.
+- Edit, publish, delete, copy-link, and response-viewing flows.
+- AI-ready endpoint that can create a form or add fields to an existing form.
+- Optional redirect context: `username`, `prompt`, `sourceApp`, and `externalUserId`.
+
+## Install
+
+Copy the `app` folder into the root of your existing Next.js project, replacing the generated demo files when prompted.
+Then install Mongoose:
+
+```bash
+npm install mongoose
+```
+
+Copy the environment example:
+
+```bash
+cp .env.local.example .env.local
+```
+
+Fill in the MongoDB password. Do not keep `{}` or `<PASSWORD>` in the final URI.
+The project reuses the existing Atlas cluster but writes into the `google_forms` database.
+
+Start the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where each concern lives
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `app/components` — browser UI only. Components call HTTP endpoints and never import database models.
+- `app/api` — thin route handlers for request parsing and response formatting.
+- `app/services` — application use cases shared by manual UI and AI commands.
+- `app/validation` — normalization and business-rule validation.
+- `app/repositories` — MongoDB queries only.
+- `app/models` — Mongoose schemas and indexes.
+- `app/types` — shared API, form, and AI command contracts.
+- `app/lib` — database connection, HTTP helpers, client fetch wrapper, and common errors.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Common future changes:
 
-## Learn More
+- Add a question type in `app/types/form.ts`, `app/models/Form.ts`, `app/validation/form.validation.ts`, `QuestionEditor.tsx`, and `PublicForm.tsx`.
+- Change duplicate-response rules in `app/services/response.service.ts` and `app/validation/response.validation.ts`.
+- Change the LLM provider or prompt in `app/services/ai-form.service.ts`.
+- Add authentication by replacing the `createdBy` request value with a server-derived user ID inside the service and repository filters.
 
-To learn more about Next.js, take a look at the following resources:
+## Routes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `/` — username entry.
+- `/forms/new?username=Manik` — manual form builder.
+- `/forms?username=Manik` — existing forms.
+- `/forms/[id]/edit?username=Manik` — edit a form.
+- `/forms/[id]/responses?username=Manik` — view responses.
+- `/form/[id]` — public published form.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Future portfolio redirect example:
 
-## Deploy on Vercel
+```text
+https://your-form-domain.com/forms/new?username=Manik&prompt=Create%20a%20customer%20feedback%20form&sourceApp=portfolio&externalUserId=user-123
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The prompt is prefilled in the AI panel. It is not automatically executed, which avoids accidental form creation during redirects.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## AI provider
+
+The AI endpoint uses an OpenAI-compatible `/chat/completions` API. Configure:
+
+```env
+AI_BASE_URL=https://integrate.api.nvidia.com/v1
+AI_API_KEY=your-key
+AI_MODEL=meta/llama-3.3-70b-instruct
+```
+
+The LLM never writes to MongoDB. It produces a structured command that is validated and passed through the same form service used by the UI.
+
+## Security note
+
+Username ownership is intentionally suitable only for practice. Before production use, replace it with authentication and server-derived user IDs.
