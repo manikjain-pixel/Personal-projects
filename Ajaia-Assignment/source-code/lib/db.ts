@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
+const MONGODB_URI = process.env.MONGODB_URI1;
 
 type Cached = { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
 const globalWithMongoose = global as typeof globalThis & { mongooseCache?: Cached };
