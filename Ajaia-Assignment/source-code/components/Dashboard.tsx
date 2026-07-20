@@ -18,18 +18,26 @@ function DashboardContent() {
   const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  const loadDocuments = useCallback(async () => {
-    setLoading(true); setError("");
-    try {
-      const response = await fetch("/api/documents", { headers: { "x-user-id": userId }, cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to load documents.");
-      setDocuments(data.documents);
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load documents."); }
-    finally { setLoading(false); }
-  }, [userId]);
+  useEffect(() => {
+    if (!userId) return;
 
-  useEffect(() => { loadDocuments(); }, [loadDocuments]);
+    const fetchDocuments = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await fetch("/api/documents", { headers: { "x-user-id": userId }, cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load documents.");
+        setDocuments(data.documents);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Unable to load documents.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchDocuments();
+  }, [userId]);
 
   async function createDocument(title = "Untitled document", content = "<p></p>") {
     setCreating(true); setError("");
